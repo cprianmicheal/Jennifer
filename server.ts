@@ -1765,7 +1765,7 @@ const createRateLimiter = (maxRequests: number, windowMs: number, message: strin
   cleanupTimer.unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const key = `${ip}:${req.path}`;
     const now = Date.now();
     const existing = hits.get(key);
@@ -1862,16 +1862,20 @@ export function createApiApp(options?: { includeErrorHandler?: boolean }) {
         req.path === '/admin/auth/login' && Boolean(cleanEnv(process.env.ADMIN_PASSCODE));
       if (!skipSyncForFastEnvLogin) {
         const isMutation = req.method !== 'GET' && req.method !== 'HEAD';
-        await Promise.race([
-          ensureLatestState(
-            isMutation &&
-              req.path.startsWith('/admin/') &&
-              req.path !== '/admin/supabase-sync' &&
-              req.path !== '/admin/supabase-pull' &&
-              !req.path.startsWith('/admin/auth/')
-          ),
-          new Promise<void>((resolve) => setTimeout(resolve, 6500)),
-        ]);
+        try {
+          await Promise.race([
+            ensureLatestState(
+              isMutation &&
+                req.path.startsWith('/admin/') &&
+                req.path !== '/admin/supabase-sync' &&
+                req.path !== '/admin/supabase-pull' &&
+                !req.path.startsWith('/admin/auth/')
+            ),
+            new Promise<void>((resolve) => setTimeout(resolve, 6500)),
+          ]);
+        } catch (err) {
+          console.warn('State sync skipped cleanly:', err);
+        }
       }
     }
     next();
@@ -2060,7 +2064,7 @@ export function createApiApp(options?: { includeErrorHandler?: boolean }) {
   });
 
   app.post('/api/auth/login', authRateLimiter, (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
     const identifier = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
     const attemptKey = `${clientIp}:${identifier || 'anon'}`;
@@ -2310,7 +2314,7 @@ export function createApiApp(options?: { includeErrorHandler?: boolean }) {
     customer.resetCodeExpiresAt = null;
     await saveDatabaseAsync(db);
 
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
     customerLoginAttempts.delete(`${clientIp}:${customer.email.toLowerCase()}`);
     customerLoginAttempts.delete(`${clientIp}:${email}`);
 
@@ -2753,7 +2757,7 @@ export function createApiApp(options?: { includeErrorHandler?: boolean }) {
   });
 
   app.post('/api/admin/auth/login', authRateLimiter, (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
     const activeLock = getActiveLockoutSeconds(adminLoginAttempts, clientIp);
     if (activeLock.locked) {
       res.status(429).json({
