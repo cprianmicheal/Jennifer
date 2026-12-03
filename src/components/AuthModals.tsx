@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Order, StoreSettings } from '../types';
 import { formatNaira } from '../utils/invoicePdf';
+import { extractApiErrorMessage } from '../utils/mediaUpload';
 
 export interface CustomerSessionUser {
   id: string;
@@ -176,7 +177,7 @@ export const CustomerAuthModal: React.FC<AuthModalProps> = ({
         if (json.suggestForgotPassword) {
           setSuggestForgot(true);
         }
-        setError(json.error || 'Sign in failed.');
+        setError(extractApiErrorMessage(json, 'Sign in failed.'));
       } else {
         setLoginLockedUntilMs(null);
         setSuggestForgot(false);
@@ -211,7 +212,7 @@ export const CustomerAuthModal: React.FC<AuthModalProps> = ({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Account creation failed.');
+        setError(extractApiErrorMessage(json, 'Account creation failed.'));
       } else {
         onAuthenticated(json.token, json.user);
         onClose();
@@ -236,7 +237,7 @@ export const CustomerAuthModal: React.FC<AuthModalProps> = ({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Unable to generate reset code.');
+        setError(extractApiErrorMessage(json, 'Unable to generate reset code.'));
       } else {
         setExpiresAtMs(new Date(json.expiresAt).getTime());
         setForgotStep('verify');
@@ -270,7 +271,7 @@ export const CustomerAuthModal: React.FC<AuthModalProps> = ({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Password reset failed.');
+        setError(extractApiErrorMessage(json, 'Password reset failed.'));
       } else {
         setForgotStep('done');
         setInfo(json.message);

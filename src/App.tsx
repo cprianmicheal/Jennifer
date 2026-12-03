@@ -17,6 +17,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { StorePolicyModal } from './components/StorePolicyModal';
 import type { Order, Product, StorefrontData } from './types';
+import { extractApiErrorMessage } from './utils/mediaUpload';
 
 const POLICY_STORAGE_KEY = 'emmystylez_policy_choice';
 
@@ -88,7 +89,7 @@ function AppContent() {
         let errMessage = 'Unable to connect to Emmystylez Solar Electrical Store server.';
         if (contentType.includes('application/json')) {
           const errJson = await res.json().catch(() => null);
-          if (errJson?.error) errMessage = errJson.error;
+          errMessage = extractApiErrorMessage(errJson, errMessage);
         }
         throw new Error(errMessage);
       }
@@ -111,9 +112,10 @@ function AppContent() {
       setLoadError(null);
     } catch (err) {
       setLoadError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Unable to connect to Emmystylez Solar Electrical Store server.'
+        extractApiErrorMessage(
+          err,
+          'Unable to connect to Emmystylez Solar Electrical Store server.'
+        )
       );
     } finally {
       setLoading(false);

@@ -63,7 +63,12 @@ interface StoreDatabase {
 
 const SCHEMA_VERSION = 5;
 const IS_SERVERLESS = Boolean(
-  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.VERCEL_URL ||
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT
 );
 const DATA_DIR = IS_SERVERLESS
   ? path.join('/tmp', 'emmystylez-data')
@@ -1806,8 +1811,21 @@ export function createApiApp(options?: { includeErrorHandler?: boolean }) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  // Normalize Netlify Serverless Function paths (/.netlify/functions/api/* -> /api/* or /uploads/*)
+  // Normalize Vercel (__vpath) & Netlify (/.netlify/functions/api/*) serverless function paths
   app.use((req, _res, next) => {
+    if (req.url.includes('__vpath=')) {
+      try {
+        const parsed = new URL(req.url, 'http://localhost');
+        const vpath = parsed.searchParams.get('__vpath');
+        if (vpath && vpath.startsWith('/')) {
+          parsed.searchParams.delete('__vpath');
+          const qs = parsed.searchParams.toString();
+          req.url = qs ? `${vpath}?${qs}` : vpath;
+        }
+      } catch {
+        // Continue to standard normalization
+      }
+    }
     if (req.url.startsWith('/.netlify/functions/api')) {
       const stripped = req.url.slice('/.netlify/functions/api'.length) || '/';
       req.url =

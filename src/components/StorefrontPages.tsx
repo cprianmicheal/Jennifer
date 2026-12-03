@@ -28,6 +28,7 @@ import {
   type StorefrontData,
 } from '../types';
 import { formatNaira } from '../utils/invoicePdf';
+import { extractApiErrorMessage } from '../utils/mediaUpload';
 
 interface ProductsPageProps {
   data: StorefrontData;
@@ -793,7 +794,7 @@ export const GetQuotePage: React.FC<QuotePageProps> = ({ data, onBackHome }) => 
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Could not submit quote request.');
+        setError(extractApiErrorMessage(json, 'Could not submit quote request.'));
       } else {
         setSubmitted(true);
       }

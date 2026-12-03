@@ -106,6 +106,30 @@ export const prepareMediaForUpload = async (file: File): Promise<PreparedMediaPa
   };
 };
 
+export const extractApiErrorMessage = (payload: unknown, fallback: string): string => {
+  if (typeof payload === 'string') {
+    const trimmed = payload.trim();
+    return trimmed && trimmed !== '[object Object]' ? trimmed : fallback;
+  }
+  if (payload instanceof Error) {
+    const msg = payload.message.trim();
+    return msg && msg !== '[object Object]' ? msg : fallback;
+  }
+  if (payload && typeof payload === 'object') {
+    const obj = payload as Record<string, unknown>;
+    if (obj.error !== undefined) {
+      return extractApiErrorMessage(obj.error, fallback);
+    }
+    if (typeof obj.message === 'string' && obj.message.trim()) {
+      return obj.message.trim();
+    }
+    if (typeof obj.msg === 'string' && obj.msg.trim()) {
+      return obj.msg.trim();
+    }
+  }
+  return fallback;
+};
+
 export const parseJsonResponseSafe = async <T = any>(res: Response): Promise<T> => {
   const text = await res.text();
   if (!text) {

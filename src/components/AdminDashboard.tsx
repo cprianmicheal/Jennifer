@@ -54,7 +54,11 @@ import {
   type TrackingStage,
 } from '../types';
 import { formatNaira } from '../utils/invoicePdf';
-import { parseJsonResponseSafe, prepareMediaForUpload } from '../utils/mediaUpload';
+import {
+  extractApiErrorMessage,
+  parseJsonResponseSafe,
+  prepareMediaForUpload,
+} from '../utils/mediaUpload';
 
 type AdminTab =
   | 'overview'
@@ -344,7 +348,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
     const json = await parseJsonResponseSafe<{ url?: string; type?: 'image' | 'video'; error?: string }>(res);
     if (!res.ok || !json.url) {
-      throw new Error(json.error || 'Upload failed.');
+      throw new Error(extractApiErrorMessage(json, 'Upload failed.'));
     }
     return { url: json.url, type: json.type || 'image' };
   };
@@ -377,7 +381,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         });
         const json = await res.json();
         if (!res.ok) {
-          notify(json.error || 'JSON product import failed.', 'error');
+          notify(extractApiErrorMessage(json, 'JSON product import failed.'), 'error');
         } else {
           await loadDashboard();
           onStorefrontSync();
@@ -456,7 +460,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             });
             const json = await parseJsonResponseSafe<{ error?: string }>(res);
             if (!res.ok) {
-              lastError = json.error || `Could not publish ${file.name}.`;
+              lastError = extractApiErrorMessage(json, `Could not publish ${file.name}.`);
             } else {
               publishedCount++;
             }
@@ -560,7 +564,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
       const json = await parseJsonResponseSafe<{ error?: string }>(res);
       if (!res.ok) {
-        notify(json.error || 'Could not save gallery media.', 'error');
+        notify(extractApiErrorMessage(json, 'Could not save gallery media.'), 'error');
         return;
       }
       const wasEdit = Boolean(editingMediaId);
@@ -716,7 +720,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               : Date.now() + Number(json.retryAfterSeconds) * 1000;
           setAdminLockedUntilMs(until);
         }
-        setAuthError(json.error || 'Authentication failed.');
+        setAuthError(extractApiErrorMessage(json, 'Authentication failed.'));
       } else {
         setAdminLockedUntilMs(null);
         setPasscodeInput('');
@@ -763,7 +767,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
       const json = await res.json();
       if (!res.ok) {
-        notify(json.error || 'Failed to update order.', 'error');
+        notify(extractApiErrorMessage(json, 'Failed to update order.'), 'error');
         return;
       }
       setSelectedOrder(json.order);
@@ -943,7 +947,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
       const json = await res.json();
       if (!res.ok) {
-        notify(json.error || 'Could not create coupon.', 'error');
+        notify(extractApiErrorMessage(json, 'Could not create coupon.'), 'error');
       } else {
         setNewCouponCode('');
         await loadDashboard();
@@ -1065,7 +1069,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       notify(isNew ? 'New after-hero showcase card added.' : 'After-hero showcase card updated.');
     } else {
       const err = await res.json().catch(() => ({}));
-      notify(err.error || 'Could not save banner card.', 'error');
+      notify(extractApiErrorMessage(err, 'Could not save banner card.'), 'error');
     }
   };
 
@@ -1108,7 +1112,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
     const json = await res.json();
     if (!res.ok) {
-      notify(json.error || 'Could not update passcode.', 'error');
+      notify(extractApiErrorMessage(json, 'Could not update passcode.'), 'error');
     } else {
       setCurrentPass('');
       setNextPass('');
@@ -4215,7 +4219,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 }>(r);
                                 if (j.status) setSupabaseInfo(j.status);
                                 if (!r.ok) {
-                                  notify(j.error || 'Could not pull latest state from Supabase.', 'error');
+                                  notify(
+                                    extractApiErrorMessage(
+                                      j,
+                                      'Could not pull latest state from Supabase.'
+                                    ),
+                                    'error'
+                                  );
                                 } else {
                                   await loadDashboard();
                                   onStorefrontSync();
@@ -4247,7 +4257,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 }>(r);
                                 if (j.status) setSupabaseInfo(j.status);
                                 if (!r.ok) {
-                                  notify(j.error || 'Supabase sync pending.', 'error');
+                                  notify(
+                                    extractApiErrorMessage(j, 'Supabase sync pending.'),
+                                    'error'
+                                  );
                                 } else {
                                   await loadDashboard();
                                   onStorefrontSync();
@@ -4951,7 +4964,7 @@ const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Failed to save product.');
+        setError(extractApiErrorMessage(json, 'Failed to save product.'));
       } else {
         onSaved();
       }

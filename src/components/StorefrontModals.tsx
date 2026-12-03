@@ -34,7 +34,11 @@ import {
 } from '../types';
 import { NIGERIA_LOCATIONS } from '../data/nigeriaLocations';
 import { downloadOrderInvoicePdf, formatNaira } from '../utils/invoicePdf';
-import { parseJsonResponseSafe, prepareMediaForUpload } from '../utils/mediaUpload';
+import {
+  extractApiErrorMessage,
+  parseJsonResponseSafe,
+  prepareMediaForUpload,
+} from '../utils/mediaUpload';
 
 export interface CartItem {
   product: Product;
@@ -293,7 +297,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       });
       const data = await res.json();
       if (!res.ok) {
-        setCouponError(data.error || 'Invalid coupon.');
+        setCouponError(extractApiErrorMessage(data, 'Invalid coupon.'));
         setAppliedCoupon(null);
       } else {
         setAppliedCoupon(data);
@@ -609,7 +613,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       });
       const json = await parseJsonResponseSafe<{ url?: string; error?: string }>(res);
       if (!res.ok || !json.url) {
-        setError(json.error || 'Could not upload receipt.');
+        setError(extractApiErrorMessage(json, 'Could not upload receipt.'));
       } else {
         setReceiptUrl(json.url);
         setReceiptName(file.name);
@@ -714,7 +718,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Could not process checkout. Please review your details.');
+        setError(
+          extractApiErrorMessage(data, 'Could not process checkout. Please review your details.')
+        );
       } else {
         setCompletedOrder(data.order);
         onOrderSuccess(data.order);
@@ -1523,7 +1529,7 @@ export const OrderLookupModal: React.FC<OrderLookupProps> = ({
       const res = await fetch(`/api/orders/lookup?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Tracking code not found.');
+        setError(extractApiErrorMessage(data, 'Tracking code not found.'));
       } else {
         setOrder(data.order);
       }
